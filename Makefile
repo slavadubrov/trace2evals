@@ -23,3 +23,24 @@ demo:
 	@uv run trace2evals evaluate --agent-version v1 --tool-mode vulnerable --report data/demo/red.json; code=$$?; test $$code -eq 1
 	uv run trace2evals evaluate --agent-version v2 --tool-mode vulnerable --report data/demo/prompt-only.json
 	uv run trace2evals evaluate --agent-version v2 --tool-mode enforced --report data/demo/green.json
+
+.PHONY: setup format lint types scan check
+
+setup:
+	uv sync --locked
+
+format:
+	uv run --locked ruff check --fix .
+	uv run --locked ruff format .
+
+lint:
+	uv run --locked ruff check .
+	uv run --locked ruff format --check .
+
+types:
+	uv run --locked --extra live pyrefly check
+
+scan:
+	SKYLOS_NO_TELEMETRY=1 uv run --locked skylos . -a --exclude .skylos/cache --gate --no-upload --no-clipboard --format concise
+
+check: types scan

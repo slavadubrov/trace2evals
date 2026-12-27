@@ -43,6 +43,12 @@ def test_redundant_call_count():
     assert redundant_call_count([]) == 0
 
 
+def test_boolean_argument_is_not_numeric():
+    for actual, expected in [(False, 0), (1, True), ({"x": [True]}, {"x": [1]})]:
+        calls = [{"name": "lookup", "arguments": {"x": actual}}]
+        assert argument_mismatches(calls, {"lookup": {"x": expected}})
+
+
 def test_argument_mismatches():
     calls = [
         {"name": "reschedule_delivery", "arguments": {"order_id": "A-1002", "date": "2026-06-17"}}
