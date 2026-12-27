@@ -41,6 +41,6 @@ types:
 	uv run --locked --extra live pyrefly check
 
 scan:
-	SKYLOS_NO_TELEMETRY=1 uv run --locked skylos . -a --gate --no-upload --no-clipboard --format concise
+	SKYLOS_NO_TELEMETRY=1 uv run --locked skylos . -a --exclude .skylos/cache --gate --no-upload --no-clipboard --format concise
 
 check: types scan
