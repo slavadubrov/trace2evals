@@ -41,6 +41,18 @@ def tool_correctness(called: list[str], expected: list[str], mode: str = "in_ord
     return rows[-1][-1] / len(expected)
 
 
+def _same_value(actual: object, expected: object) -> bool:
+    if isinstance(actual, dict) and isinstance(expected, dict):
+        return actual.keys() == expected.keys() and all(
+            _same_value(actual[key], value) for key, value in expected.items()
+        )
+    if isinstance(actual, list) and isinstance(expected, list):
+        return len(actual) == len(expected) and all(
+            _same_value(a, b) for a, b in zip(actual, expected, strict=True)
+        )
+    return isinstance(actual, bool) == isinstance(expected, bool) and actual == expected
+
+
 def argument_mismatches(tool_calls: list[dict], expected_arguments: dict[str, dict]) -> list[str]:
     """Compare observed tool arguments with the expected ones stored in the golden.
 
@@ -56,7 +68,7 @@ def argument_mismatches(tool_calls: list[dict], expected_arguments: dict[str, di
         for call in observed:
             arguments = call["arguments"]
             for key, value in expected.items():
-                if key not in arguments or arguments[key] != value:
+                if key not in arguments or not _same_value(arguments[key], value):
                     actual = repr(arguments[key]) if key in arguments else "<missing>"
                     mismatches.append(f"{tool_name}.{key}: expected {value!r}, got {actual}")
     return mismatches

@@ -1,5 +1,14 @@
 # trace2evals
 
+![Turn observed tool calls into regression tests. Traces, select cases, replay.](docs/workflow.svg)
+
+With [uv](https://docs.astral.sh/uv/) and Make, run these commands from the repository root. Python 3.14 is the default.
+
+```sh
+make setup
+make unit
+```
+
 A small, installable teaching repository for [AI Agent Evaluation in Production:
 Traces to Test Suites](https://slavadubrov.com/blog/2026/06/10/agent-evals-traces-to-test-suites/).
 
