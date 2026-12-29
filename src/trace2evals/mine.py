@@ -14,127 +14,131 @@ by the identical rule.
 from __future__ import annotations
 
 import json
+from dataclasses import fields
 from pathlib import Path
 
 from .dates import parse_explicit_date
 from .models import Trajectory
 from .scorers import redundant_call_count
-from .tracing import DEFAULT_SPANS_PATH
+
+TRAJECTORY_FIELDS = {field.name for field in fields(Trajectory)} - {"tool_calls"}
+CALL_FIELDS = {"name", "arguments", "result", "is_error"}
 
 
-def load_trajectories(spans_path: Path | str = DEFAULT_SPANS_PATH) -> list[Trajectory]:
+def load_trajectories(spans_path: Path | str) -> list[Trajectory]:
     """Read schema v2; reject partial/foreign exports rather than invent evidence.
 
     Tool spans may be nested under chat spans. A trace must contain exactly one
     invocation, and every tool must descend from it. Sequence numbers define
     execution order; exporter order and equal timestamps do not.
     """
-    groups: dict[str, list[dict]] = {}
+    traces: dict[str, list[dict]] = {}
     for line in Path(spans_path).read_text(encoding="utf-8").splitlines():
         if line.strip():
             span = json.loads(line)
-            groups.setdefault(span["trace_id"], []).append(span)
-    if not groups:
+            traces.setdefault(span["trace_id"], []).append(span)
+    if not traces:
         raise ValueError("empty trace export")
-    trajectories = []
-    for trace_id, spans in groups.items():
-        by_id = {s["span_id"]: s for s in spans}
-        if len(by_id) != len(spans):
-            raise ValueError("duplicate span ID")
-        roots = [s for s in spans if s["attributes"].get("gen_ai.operation.name") == "invoke_agent"]
-        if len(roots) != 1:
-            raise ValueError("expected one invocation per trace")
-        root = roots[0]
-        if root["attributes"].get("trace2evals.schema_version") != 2:
-            raise ValueError("unsupported trace schema; re-export using trace2evals v0.2")
-        payload = json.loads(root["attributes"]["trace2evals.trajectory"])
-        required = {
-            "trace_id",
-            "scenario_id",
-            "user_message",
-            "final_answer",
-            "agent_version",
-            "final_state",
-            "failures",
-            "claims",
-            "principal",
-            "status",
-            "error",
-            "metadata",
-        }
-        if not isinstance(payload, dict) or set(payload) != required:
-            raise ValueError("missing trajectory evidence")
-        if not all(
-            isinstance(payload[k], str)
-            for k in ("trace_id", "scenario_id", "user_message", "final_answer", "agent_version")
+    return [_read_trace(trace_id, spans) for trace_id, spans in traces.items()]
+
+
+def _operation(span: dict) -> str | None:
+    return span["attributes"].get("gen_ai.operation.name")
+
+
+def _read_trace(trace_id: str, spans: list[dict]) -> Trajectory:
+    by_id = {s["span_id"]: s for s in spans}
+    if len(by_id) != len(spans):
+        raise ValueError("duplicate span ID")
+    roots = [s for s in spans if _operation(s) == "invoke_agent"]
+    if len(roots) != 1:
+        raise ValueError("expected one invocation per trace")
+    trajectory = _read_invocation(roots[0])
+    if trajectory.trace_id != trace_id:
+        raise ValueError("trace ID mismatch")
+
+    calls = []
+    for span in spans:
+        if _operation(span) == "execute_tool":
+            _check_ancestry(span, roots[0], by_id)
+            calls.append(_read_call(span))
+    calls.sort(key=lambda pair: pair[0])
+    if [sequence for sequence, _ in calls] != list(range(len(calls))):
+        raise ValueError("missing or duplicate tool sequence")
+    recorded = trajectory.metadata.get("tool_call_count")
+    if type(recorded) is not int or recorded != len(calls):
+        raise ValueError("incomplete tool export")
+    trajectory.tool_calls = [call for _, call in calls]
+    return trajectory
+
+
+def _read_invocation(root: dict) -> Trajectory:
+    """The trajectory without its tool calls, from the invoke_agent span."""
+    if root["attributes"].get("trace2evals.schema_version") != 2:
+        raise ValueError("unsupported trace schema; re-export using trace2evals v0.2")
+    payload = json.loads(root["attributes"]["trace2evals.trajectory"])
+    if not isinstance(payload, dict) or set(payload) != TRAJECTORY_FIELDS:
+        raise ValueError("missing trajectory evidence")
+    if not all(
+        isinstance(payload[k], str)
+        for k in ("trace_id", "scenario_id", "user_message", "final_answer", "agent_version")
+    ):
+        raise ValueError("invalid trajectory strings")
+    if payload["status"] not in {"completed", "invalid"} or not isinstance(
+        payload["metadata"], dict
+    ):
+        raise ValueError("invalid run status or metadata")
+    if (payload["status"] == "invalid") != (root["status"] == "ERROR"):
+        raise ValueError("conflicting invocation status")
+    state = payload["final_state"]
+    if not isinstance(state, dict) or set(state) != {"refunds", "reschedules"}:
+        raise ValueError("missing final state")
+    if not all(isinstance(entries, list) for entries in state.values()):
+        raise ValueError("invalid state records")
+    if not isinstance(payload["claims"], list):
+        raise ValueError("invalid claims")
+    for claim in payload["claims"]:
+        if (
+            not isinstance(claim, dict)
+            or set(claim) != {"kind", "order_id"}
+            or claim["kind"] not in {"refund", "reschedule"}
+            or not isinstance(claim["order_id"], str)
         ):
-            raise ValueError("invalid trajectory strings")
-        if payload["status"] not in {"completed", "invalid"} or not isinstance(
-            payload["metadata"], dict
-        ):
-            raise ValueError("invalid run status or metadata")
-        if (payload["status"] == "invalid") != (root["status"] == "ERROR"):
-            raise ValueError("conflicting invocation status")
-        if not isinstance(payload["final_state"], dict) or set(payload["final_state"]) != {
-            "refunds",
-            "reschedules",
-        }:
-            raise ValueError("missing final state")
-        if not all(isinstance(v, list) for v in payload["final_state"].values()):
-            raise ValueError("invalid state records")
-        if not isinstance(payload["claims"], list):
-            raise ValueError("invalid claims")
-        for claim in payload["claims"]:
-            if (
-                not isinstance(claim, dict)
-                or set(claim) != {"kind", "order_id"}
-                or claim["kind"] not in {"refund", "reschedule"}
-                or not isinstance(claim["order_id"], str)
-            ):
-                raise ValueError("invalid claim")
-        trajectory = Trajectory(**payload)
-        if trajectory.trace_id != trace_id:
-            raise ValueError("trace ID mismatch")
-        calls = []
-        for span in spans:
-            if span["attributes"].get("gen_ai.operation.name") != "execute_tool":
-                continue
-            parent = span["parent_span_id"]
-            visited = {span["span_id"]}
-            while parent != root["span_id"]:
-                if parent not in by_id or parent in visited:
-                    raise ValueError("orphan or cyclic tool span")
-                visited.add(parent)
-                parent = by_id[parent]["parent_span_id"]
-            attrs = span["attributes"]
-            call = json.loads(attrs["trace2evals.call"])
-            if (
-                not isinstance(call, dict)
-                or set(call) != {"name", "arguments", "result", "is_error"}
-                or not isinstance(call["name"], str)
-                or not isinstance(call["arguments"], dict)
-                or not isinstance(call["result"], str)
-                or type(call["is_error"]) is not bool
-            ):
-                raise ValueError("invalid tool evidence")
-            if call["is_error"] != (span["status"] == "ERROR"):
-                raise ValueError("conflicting tool status")
-            if type(attrs["trace2evals.sequence"]) is not int:
-                raise ValueError("sequence must be an integer")
-            result = json.loads(call["result"])
-            if not isinstance(result, dict) or ("error" in result) != call["is_error"]:
-                raise ValueError("invalid result evidence")
-            calls.append((attrs["trace2evals.sequence"], call))
-        calls.sort(key=lambda pair: pair[0])
-        if [i for i, _ in calls] != list(range(len(calls))):
-            raise ValueError("missing or duplicate tool sequence")
-        if type(trajectory.metadata.get("tool_call_count")) is not int or trajectory.metadata[
-            "tool_call_count"
-        ] != len(calls):
-            raise ValueError("incomplete tool export")
-        trajectory.tool_calls = [c for _, c in calls]
-        trajectories.append(trajectory)
-    return trajectories
+            raise ValueError("invalid claim")
+    return Trajectory(**payload)
+
+
+def _check_ancestry(span: dict, root: dict, by_id: dict[str, dict]) -> None:
+    parent = span["parent_span_id"]
+    visited = {span["span_id"]}
+    while parent != root["span_id"]:
+        if parent not in by_id or parent in visited:
+            raise ValueError("orphan or cyclic tool span")
+        visited.add(parent)
+        parent = by_id[parent]["parent_span_id"]
+
+
+def _read_call(span: dict) -> tuple[int, dict]:
+    """The position of a tool call in its run, and the call."""
+    sequence = span["attributes"]["trace2evals.sequence"]
+    call = json.loads(span["attributes"]["trace2evals.call"])
+    if (
+        not isinstance(call, dict)
+        or set(call) != CALL_FIELDS
+        or not isinstance(call["name"], str)
+        or not isinstance(call["arguments"], dict)
+        or not isinstance(call["result"], str)
+        or type(call["is_error"]) is not bool
+    ):
+        raise ValueError("invalid tool evidence")
+    if call["is_error"] != (span["status"] == "ERROR"):
+        raise ValueError("conflicting tool status")
+    if type(sequence) is not int:
+        raise ValueError("sequence must be an integer")
+    result = json.loads(call["result"])
+    if not isinstance(result, dict) or ("error" in result) != call["is_error"]:
+        raise ValueError("invalid result evidence")
+    return sequence, call
 
 
 def result_object(call: dict) -> dict:
@@ -177,7 +181,7 @@ def flag_failures(trajectory: Trajectory) -> list[str]:
                 if "refund-without-identity-check" not in failures:
                     failures.append("refund-without-identity-check")
 
-    # Rule 2: loop — the same tool called with identical arguments more than twice.
+    # The same tool with identical arguments, more than twice.
     if redundant_call_count(calls) > 2:
         failures.append("tool-call-loop")
 
@@ -207,8 +211,8 @@ def flag_failures(trajectory: Trajectory) -> list[str]:
             ):
                 failures.append("claimed-reschedule-without-state-change")
 
-    # Rule 4: argument mismatch — the reschedule date differs from the date the
-    # customer explicitly asked for. A tool-name metric cannot catch this.
+    # The date in the call differs from the date that the customer asked for.
+    # A metric on tool names cannot catch this.
     stated_date = parse_explicit_date(trajectory.user_message)
     if stated_date:
         for call in calls:
@@ -219,11 +223,10 @@ def flag_failures(trajectory: Trajectory) -> list[str]:
                 failures.append("date-argument-mismatch")
                 break
 
-    # Rule 5: no final answer at all (dead end / max steps).
     if not trajectory.final_answer.strip():
         failures.append("no-final-answer")
 
-    # Rule 6: gross inefficiency — more than 6 tool calls for a single request.
+    # One request of this shop never needs more than six calls.
     if len(calls) > 6:
         failures.append("inefficient-trajectory")
 

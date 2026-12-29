@@ -9,8 +9,6 @@ from pathlib import Path
 
 from .dates import parse_explicit_date
 
-DEFAULT_DATASET_DIR = Path("data/evals")
-
 EXPECTED_FIX = {
     "refund-without-identity-check": "Every refund requires prior successful verification bound to principal and order.",
     "claimed-refund-without-state-change": "Claimed refunds require successful matching results and final state.",
@@ -87,7 +85,7 @@ def _stable_view(goldens: list[dict]) -> list[dict]:
     return [{k: v for k, v in g.items() if k != "metadata"} for g in goldens]
 
 
-def emit_dataset(trajectories: list[dict], dataset_dir: Path | str = DEFAULT_DATASET_DIR) -> Path:
+def emit_dataset(trajectories: list[dict], dataset_dir: Path | str) -> Path:
     directory = Path(dataset_dir)
     directory.mkdir(parents=True, exist_ok=True)
     goldens = build_goldens(trajectories)

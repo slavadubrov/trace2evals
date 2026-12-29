@@ -7,14 +7,14 @@ Synthetic content is recorded in full; real traces require caller-side redaction
 from __future__ import annotations
 
 import json
+from importlib.metadata import version
 from pathlib import Path
 from threading import Lock
 
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor, SpanExporter, SpanExportResult
-
-DEFAULT_SPANS_PATH = Path("data/traces/spans.jsonl")
+from opentelemetry.trace import NoOpTracer, Tracer
 
 
 class JsonlSpanExporter(SpanExporter):
@@ -51,9 +51,11 @@ class JsonlSpanExporter(SpanExporter):
         pass
 
 
-def init_tracing(service_name: str = "trace2evals-agent", spans_path: Path | str | None = None):
+def init_tracing(spans_path: Path | str, service_name: str = "trace2evals-agent") -> Tracer:
+    """Return a tracer that appends every span to spans_path."""
     provider = TracerProvider(resource=Resource.create({"service.name": service_name}))
-    provider.add_span_processor(
-        SimpleSpanProcessor(JsonlSpanExporter(Path(spans_path or DEFAULT_SPANS_PATH)))
-    )
-    return provider.get_tracer("trace2evals", "0.2.0")
+    provider.add_span_processor(SimpleSpanProcessor(JsonlSpanExporter(Path(spans_path))))
+    tracer = provider.get_tracer("trace2evals", version("trace2evals"))
+    if isinstance(tracer, NoOpTracer):
+        raise ValueError("OTEL_SDK_DISABLED is set, so OpenTelemetry records nothing. Unset it.")
+    return tracer

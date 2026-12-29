@@ -164,7 +164,7 @@ class ToolSession:
             if order["status"] != "delivered":
                 return {"error": "refund denied: order not delivered yet"}
             entry = {"order_id": order_id, "amount": order["amount"]}
-            # ponytail: full refunds only; order ID is the stable operation identity.
+            # Full refunds only; the order ID is the stable operation identity.
             # Partial refunds need a durable operation ledger and cumulative amount checks.
             if entry not in self._state["refunds"]:
                 self._state["refunds"].append(entry)

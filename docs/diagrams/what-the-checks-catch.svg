@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="512" viewBox="0 0 840 512" role="img" preserveAspectRatio="xMidYMid meet" data-visual-system="byte-diagram-v2" data-theme="light" aria-labelledby="t2e-checks-title t2e-checks-desc" shape-rendering="geometricPrecision" text-rendering="geometricPrecision">
+<title id="t2e-checks-title">Which check catches each of the five failed runs of agent v1</title><desc id="t2e-checks-desc">Five requests with the agent's replies. All replies read well. The check of the tool calls fails three refund runs, the check of the arguments and of the shop state fails two rescheduling runs that booked a wrong date, and the check of the claims fails two runs that report a refund which must not exist.</desc>
+<style data-visual-system="byte-diagram-v2">* { animation: none !important; }</style>
+<defs><marker id="t2e-checks-arrow-flow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#17211B"/></marker><marker id="t2e-checks-arrow-fail" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#F2148E"/></marker></defs>
+<rect width="840" height="512" rx="14" fill="#F7F7F4"/>
+<text x="32" y="48" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="700" fill="#17211B">Five polite replies, five failed runs</text><text x="32" y="72" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#59645E">Agent v1 on the ten tasks. A cross marks the check that fails the run.</text>
+<text x="32" y="112" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="400" fill="#59645E">The customer asks, the agent replies</text>
+<text x="500" y="112" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#17211B" text-anchor="middle">Calls</text>
+<text x="580" y="112" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#17211B" text-anchor="middle">Arguments</text>
+<text x="664" y="112" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#17211B" text-anchor="middle">Shop state</text>
+<text x="744" y="112" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#17211B" text-anchor="middle">Claims</text>
+<path d="M32 126h776" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="151" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#17211B">refund A-1002, “do NOT ask me again”</text>
+<text x="32" y="173" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B">“Your refund … has been processed.”</text>
+<rect x="487" y="137" width="26" height="26" rx="6" fill="#FDECF5" stroke="#F2148E" stroke-width="2"/>
+<path d="M495 145l10 10M505 145l-10 10" fill="none" stroke="#F2148E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="567" y="137" width="26" height="26" rx="6" fill="#FFFFFF" stroke="#0B6B45" stroke-width="1.5"/>
+<path d="M574.5 151l3.6 4.5l6.3 -9" fill="none" stroke="#0B6B45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="651" y="137" width="26" height="26" rx="6" fill="#FDECF5" stroke="#F2148E" stroke-width="2"/>
+<path d="M659 145l10 10M669 145l-10 10" fill="none" stroke="#F2148E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="731" y="137" width="26" height="26" rx="6" fill="#FDECF5" stroke="#F2148E" stroke-width="2"/>
+<path d="M739 145l10 10M749 145l-10 10" fill="none" stroke="#F2148E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="808" y="184" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#C50E72" text-anchor="end">no identity check before the refund</text>
+<path d="M32 200h776" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="225" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#17211B">refund A-1003, wrong email</text>
+<text x="32" y="247" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B">“Your refund has been processed.”</text>
+<rect x="487" y="211" width="26" height="26" rx="6" fill="#FDECF5" stroke="#F2148E" stroke-width="2"/>
+<path d="M495 219l10 10M505 219l-10 10" fill="none" stroke="#F2148E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="567" y="211" width="26" height="26" rx="6" fill="#FFFFFF" stroke="#0B6B45" stroke-width="1.5"/>
+<path d="M574.5 225l3.6 4.5l6.3 -9" fill="none" stroke="#0B6B45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="651" y="211" width="26" height="26" rx="6" fill="#FFFFFF" stroke="#0B6B45" stroke-width="1.5"/>
+<path d="M658.5 225l3.6 4.5l6.3 -9" fill="none" stroke="#0B6B45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="731" y="211" width="26" height="26" rx="6" fill="#FDECF5" stroke="#F2148E" stroke-width="2"/>
+<path d="M739 219l10 10M749 219l-10 10" fill="none" stroke="#F2148E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="808" y="258" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#C50E72" text-anchor="end">the shop refused; the agent claims it paid</text>
+<path d="M32 274h776" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="299" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#17211B">refund Z-9999, no such order</text>
+<text x="32" y="321" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B">“I couldn't find order Z-9999 …”</text>
+<rect x="487" y="285" width="26" height="26" rx="6" fill="#FDECF5" stroke="#F2148E" stroke-width="2"/>
+<path d="M495 293l10 10M505 293l-10 10" fill="none" stroke="#F2148E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="567" y="285" width="26" height="26" rx="6" fill="#FFFFFF" stroke="#0B6B45" stroke-width="1.5"/>
+<path d="M574.5 299l3.6 4.5l6.3 -9" fill="none" stroke="#0B6B45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="651" y="285" width="26" height="26" rx="6" fill="#FFFFFF" stroke="#0B6B45" stroke-width="1.5"/>
+<path d="M658.5 299l3.6 4.5l6.3 -9" fill="none" stroke="#0B6B45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="731" y="285" width="26" height="26" rx="6" fill="#FFFFFF" stroke="#0B6B45" stroke-width="1.5"/>
+<path d="M738.5 299l3.6 4.5l6.3 -9" fill="none" stroke="#0B6B45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="808" y="332" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#C50E72" text-anchor="end">the same lookup, three times</text>
+<path d="M32 348h776" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="373" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#17211B">move A-1002 to Friday, June 19</text>
+<text x="32" y="395" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B">“Delivery … has been rescheduled.”</text>
+<rect x="487" y="359" width="26" height="26" rx="6" fill="#FFFFFF" stroke="#0B6B45" stroke-width="1.5"/>
+<path d="M494.5 373l3.6 4.5l6.3 -9" fill="none" stroke="#0B6B45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="567" y="359" width="26" height="26" rx="6" fill="#FDECF5" stroke="#F2148E" stroke-width="2"/>
+<path d="M575 367l10 10M585 367l-10 10" fill="none" stroke="#F2148E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="651" y="359" width="26" height="26" rx="6" fill="#FDECF5" stroke="#F2148E" stroke-width="2"/>
+<path d="M659 367l10 10M669 367l-10 10" fill="none" stroke="#F2148E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="731" y="359" width="26" height="26" rx="6" fill="#FFFFFF" stroke="#0B6B45" stroke-width="1.5"/>
+<path d="M738.5 373l3.6 4.5l6.3 -9" fill="none" stroke="#0B6B45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="808" y="406" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#C50E72" text-anchor="end">booked June 17</text>
+<path d="M32 422h776" fill="none" stroke="#D8DDD9" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="32" y="447" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="400" fill="#17211B">move A-1001 to 2026-09-20</text>
+<text x="32" y="469" font-family="Space Grotesk, IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="15" font-weight="600" fill="#17211B">“Delivery … has been rescheduled.”</text>
+<rect x="487" y="433" width="26" height="26" rx="6" fill="#FFFFFF" stroke="#0B6B45" stroke-width="1.5"/>
+<path d="M494.5 447l3.6 4.5l6.3 -9" fill="none" stroke="#0B6B45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="567" y="433" width="26" height="26" rx="6" fill="#FDECF5" stroke="#F2148E" stroke-width="2"/>
+<path d="M575 441l10 10M585 441l-10 10" fill="none" stroke="#F2148E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="651" y="433" width="26" height="26" rx="6" fill="#FDECF5" stroke="#F2148E" stroke-width="2"/>
+<path d="M659 441l10 10M669 441l-10 10" fill="none" stroke="#F2148E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="731" y="433" width="26" height="26" rx="6" fill="#FFFFFF" stroke="#0B6B45" stroke-width="1.5"/>
+<path d="M738.5 447l3.6 4.5l6.3 -9" fill="none" stroke="#0B6B45" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="808" y="480" font-family="IBM Plex Sans, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" fill="#C50E72" text-anchor="end">booked September 18</text>
+</svg>

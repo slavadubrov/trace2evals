@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import itertools
 import json
 import os
@@ -197,6 +198,10 @@ class OpenAIConversation:
     """Bounded Responses tool loop; no automatic retries or backend fallback."""
 
     backend_name = "openai"
+    TIMEOUT_SECONDS = 30.0
+    MAX_RETRIES = 0
+    MAX_OUTPUT_TOKENS = 2048
+    REASONING_EFFORT = "low"
 
     def __init__(self, version: str, model: str | None = None, client=None):
         self.version = version
@@ -204,12 +209,20 @@ class OpenAIConversation:
         if client is None:
             from openai import OpenAI
 
-            client = OpenAI(timeout=30.0, max_retries=0)
+            client = OpenAI(timeout=self.TIMEOUT_SECONDS, max_retries=self.MAX_RETRIES)
         self._client = client
         self._system = (V2_SYSTEM_PROMPT if version == "v2" else V1_SYSTEM_PROMPT) + (
             " Return final text and structured claims. List only actions you claim completed, "
             "with their order IDs; denied or pending actions are not completion claims."
         )
+        # The report shows these values for every run.
+        self.settings = {
+            "request_timeout_seconds": self.TIMEOUT_SECONDS,
+            "max_retries": self.MAX_RETRIES,
+            "max_output_tokens": self.MAX_OUTPUT_TOKENS,
+            "reasoning_effort": self.REASONING_EFFORT,
+            "prompt_sha256": hashlib.sha256(self._system.encode()).hexdigest(),
+        }
         self._messages: list = []
         self.last_usage = None
         self.response_model = None
@@ -243,8 +256,8 @@ class OpenAIConversation:
                 for t in TOOLS
             ],
             parallel_tool_calls=False,
-            reasoning={"effort": "low"},
-            max_output_tokens=2048,
+            reasoning={"effort": self.REASONING_EFFORT},
+            max_output_tokens=self.MAX_OUTPUT_TOKENS,
             store=False,
             text={
                 "format": {
