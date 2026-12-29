@@ -10,11 +10,6 @@ def reference_suite() -> dict:
     return json.loads(files("trace2evals").joinpath("data/suite-v1.json").read_text())
 
 
-SCENARIOS = [
-    (g["id"], g["input"]) for g in reference_suite()["goldens"] if g["split"] == "regression"
-]
-
-
 def run_scenarios(tracer, *, version="v1", backend="scripted", tool_mode="vulnerable"):
     trajectories = []
     for case in reference_suite()["goldens"]:

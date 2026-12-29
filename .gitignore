@@ -4,9 +4,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .env
-.deepeval/
-.deepeval-cache.json
+.skylos/
 dist/
 build/
-data/demo/
-data/runs/
+/data/

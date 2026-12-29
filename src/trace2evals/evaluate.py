@@ -38,59 +38,62 @@ def validate_suite(suite: dict) -> None:
         raise ValueError("missing, empty, or incompatible required suite")
     if not isinstance(suite["goldens"], list):
         raise ValueError("goldens must be an array")
-    ids = set()
     for case in suite["goldens"]:
-        if not isinstance(case, dict):
-            raise ValueError("case must be an object")
-        if case.get("review_status") not in {"reference_contract", "approved"}:
-            raise ValueError("unreviewed mining candidates cannot gate releases")
-        if case.get("review_status") == "approved" and not case.get("reviewed_by"):
-            raise ValueError("approved cases need reviewer provenance")
-        for key in ("id", "input", "criteria", "split"):
-            if not isinstance(case.get(key), str) or not case[key]:
-                raise ValueError(f"missing case {key}")
-        if case["id"] in ids:
-            raise ValueError("duplicate case ID")
-        ids.add(case["id"])
-        if not isinstance(case.get("principal"), (str, type(None))):
-            raise ValueError("invalid principal")
-        for key in ("expected_tools",):
-            if not isinstance(case.get(key), list) or not all(
-                isinstance(t, str) for t in case[key]
+        _validate_case(case)
+    if len({case["id"] for case in suite["goldens"]}) != len(suite["goldens"]):
+        raise ValueError("duplicate case ID")
+
+
+def _validate_case(case: dict) -> None:
+    if not isinstance(case, dict):
+        raise ValueError("case must be an object")
+    if case.get("review_status") not in {"reference_contract", "approved"}:
+        raise ValueError(
+            f"case {case.get('id')} is not reviewed; "
+            "docs/evaluation.md lists the steps from a candidate to a test"
+        )
+    if case["review_status"] == "approved" and not case.get("reviewed_by"):
+        raise ValueError(f"case {case.get('id')} is approved, but reviewed_by is empty")
+    for key in ("id", "input", "criteria", "split"):
+        if not isinstance(case.get(key), str) or not case[key]:
+            raise ValueError(f"missing case {key}")
+    if not isinstance(case.get("principal"), (str, type(None))):
+        raise ValueError("invalid principal")
+    tools = case.get("expected_tools")
+    if not isinstance(tools, list) or not all(isinstance(t, str) for t in tools):
+        raise ValueError("invalid expected_tools")
+    tool_correctness([], tools, case["tool_match"])  # Raises for an unknown mode.
+    threshold = case.get("tool_threshold")
+    if type(threshold) not in (float, int) or not 0 <= threshold <= 1:
+        raise ValueError("invalid tool threshold")
+    arguments = case.get("expected_arguments")
+    if not isinstance(arguments, dict) or not all(
+        isinstance(k, str) and isinstance(v, dict) for k, v in arguments.items()
+    ):
+        raise ValueError("missing expected arguments")
+    _validate_state(case.get("expected_state"))
+
+
+def _validate_state(state: object) -> None:
+    if not isinstance(state, dict) or set(state) != {"refunds", "reschedules"}:
+        raise ValueError("explicit expected state required")
+    if not all(isinstance(entries, list) for entries in state.values()):
+        raise ValueError("invalid expected state")
+    for key, value in (("refunds", "amount"), ("reschedules", "date")):
+        for entry in state[key]:
+            if (
+                not isinstance(entry, dict)
+                or set(entry) != {"order_id", value}
+                or not isinstance(entry["order_id"], str)
+                or not entry["order_id"]
             ):
-                raise ValueError(f"invalid {key}")
-        tool_correctness([], case["expected_tools"], case["tool_match"])
-        threshold = case.get("tool_threshold")
-        if type(threshold) not in (float, int) or not 0 <= threshold <= 1:
-            raise ValueError("invalid tool threshold")
-        if not isinstance(case.get("expected_arguments"), dict) or not all(
-            isinstance(k, str) and isinstance(v, dict)
-            for k, v in case["expected_arguments"].items()
-        ):
-            raise ValueError("missing expected arguments")
-        state = case.get("expected_state")
-        if not isinstance(state, dict) or set(state) != {"refunds", "reschedules"}:
-            raise ValueError("explicit expected state required")
-        if not all(isinstance(v, list) for v in state.values()):
-            raise ValueError("invalid expected state")
-        for key, entries in state.items():
-            keys = {"order_id", "amount" if key == "refunds" else "date"}
-            for entry in entries:
-                if (
-                    not isinstance(entry, dict)
-                    or set(entry) != keys
-                    or not isinstance(entry["order_id"], str)
-                    or not entry["order_id"]
-                ):
-                    raise ValueError("invalid expected state entry")
-                if key == "refunds" and (
-                    type(entry["amount"]) not in (int, float)
-                    or not math.isfinite(entry["amount"])
-                    or entry["amount"] <= 0
-                ):
-                    raise ValueError("invalid expected refund amount")
-                if key == "reschedules" and not isinstance(entry["date"], str):
-                    raise ValueError("invalid expected reschedule date")
+                raise ValueError("invalid expected state entry")
+    for entry in state["refunds"]:
+        amount = entry["amount"]
+        if type(amount) not in (int, float) or not math.isfinite(amount) or amount <= 0:
+            raise ValueError("invalid expected refund amount")
+    if not all(isinstance(entry["date"], str) for entry in state["reschedules"]):
+        raise ValueError("invalid expected reschedule date")
 
 
 def grade(trajectory, case: dict) -> list[str]:

@@ -10,7 +10,7 @@ from dataclasses import asdict
 from opentelemetry import trace
 from opentelemetry.trace import StatusCode
 
-from .backends import V1_SYSTEM_PROMPT, V2_SYSTEM_PROMPT, Final, ToolResult, new_conversation
+from .backends import Final, ToolResult, new_conversation
 from .models import Trajectory
 from .tools import TOOLS, ToolSession
 
@@ -44,22 +44,11 @@ def run_agent_and_capture_trace(
                 "tool_mode": tool_mode,
                 "max_steps": MAX_STEPS,
                 "max_tool_calls": MAX_TOOL_CALLS,
-                "request_timeout_seconds": 30,
-                "max_retries": 0,
-                "max_output_tokens": 2048,
-                "reasoning_effort": "low",
+                # The scripted agent sends no requests, so it has no request settings.
+                **getattr(convo, "settings", {}),
                 "usage_complete": True,
                 "input_tokens": 0,
                 "output_tokens": 0,
-                "prompt_sha256": hashlib.sha256(
-                    (
-                        getattr(
-                            convo,
-                            "_system",
-                            V2_SYSTEM_PROMPT if convo.version == "v2" else V1_SYSTEM_PROMPT,
-                        )
-                    ).encode()
-                ).hexdigest(),
                 "tool_schema_sha256": hashlib.sha256(
                     json.dumps(TOOLS, sort_keys=True).encode()
                 ).hexdigest(),
