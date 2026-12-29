@@ -1,9 +1,9 @@
 [project]
 name = "trace2evals"
 version = "0.2.0"
-description = "Demo: turn agent traces into a versioned regression eval suite with a CI gate"
+description = "Turn recorded agent runs into regression tests: tool calls, arguments, final state, claims. Offline demo."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "opentelemetry-sdk>=1.27.0",
 ]
@@ -15,7 +15,12 @@ live = ["openai>=2.0.0"]
 trace2evals = "trace2evals.cli:main"
 
 [dependency-groups]
-dev = ["pyrefly", "skylos", "pytest>=8.0.0", "ruff>=0.6.0"]
+dev = [
+    "pyrefly",
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+    "skylos",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -26,12 +31,23 @@ packages = ["src/trace2evals"]
 
 [tool.ruff]
 line-length = 100
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "evals"]
+
+[tool.skylos]
+# Local files that are not in Git.
+exclude = [".env", ".env.*", ".skylos"]
+# Pyrefly checks the types here, and there is no pre-commit file.
+ignore = ["SKY-R101", "SKY-R104"]
+
+[tool.skylos.gate]
+max_high = 0
+max_quality = 100000 # complexity and style findings are advice
 
 [tool.uv]
 exclude-newer = "7 days"
