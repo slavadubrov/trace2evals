@@ -115,3 +115,5 @@ PyPI; install it from the checkout with `uv add /path/to/trace2evals`.
 ## Development
 
 `make check` runs Ruff, Pyrefly, Skylos and the tests. The project supports Python 3.12 and later; 3.14 is the default.
+
+License: [MIT](LICENSE).

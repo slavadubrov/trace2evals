@@ -3,6 +3,7 @@ name = "trace2evals"
 version = "0.2.0"
 description = "Turn recorded agent runs into regression tests: tool calls, arguments, final state, claims. Offline demo."
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "opentelemetry-sdk>=1.27.0",
